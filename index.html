@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light only">
-<title>Segera hadir</title>
+<title>GARDA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -33,15 +33,6 @@ main{
 }
 .stack{width:100%;max-width:760px;display:flex;flex-direction:column;align-items:center;gap:42px;text-align:center}
 #logo{width:min(320px,74vw);aspect-ratio:1;height:auto;display:block;touch-action:manipulation;cursor:pointer;will-change:transform;filter:drop-shadow(0 10px 24px rgba(17,18,24,.18))}
-.titles{display:flex;flex-direction:column;align-items:center;gap:10px}
-.status{
-  margin:0;font-size:40px;line-height:1.15;font-weight:500;letter-spacing:-0.02em;
-  background:
-    radial-gradient(circle 90px at var(--mx,85%) var(--my,50%), rgb(var(--mag)) 0%, rgba(var(--mag),0) 100%),
-    linear-gradient(90deg, var(--g1) 0%, var(--g2) 18%, var(--g2) 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--g2);
-}
-.domain{margin:0;font-size:20px;line-height:1.4;font-weight:500;color:var(--ink-2);word-break:break-word}
 footer{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:calc(100% - 48px);max-width:520px;text-align:center}
 footer p{margin:0;font-size:15px;line-height:1.6;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:.3em}
 footer .sub{font-size:12px;line-height:1.5;opacity:.85;margin-top:2px}
@@ -50,7 +41,7 @@ footer a{color:var(--muted);text-decoration:underline;position:relative;font:inh
 footer a::after{content:"";position:absolute;inset:-12px -6px}
 footer a:hover{color:var(--ink)}
 footer a:focus-visible,#logo:focus-visible{outline:2px solid var(--g2);outline-offset:3px;border-radius:4px}
-@media (max-width:480px){.status{font-size:32px}.domain{font-size:18px}footer{bottom:24px}.stack{gap:40px}}
+@media (max-width:480px){footer{bottom:24px}.stack{gap:40px}}
 
 /* World map on the H dot grid, behind the content */
 #map{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
@@ -74,10 +65,6 @@ body.is-transitioning main::after{transform:scaleX(1)}
   <canvas id="map" aria-hidden="true"></canvas>
   <div class="stack">
     <canvas id="logo" role="img" aria-label="Logo GARDA"></canvas>
-    <div class="titles">
-      <h1 class="status" id="status">Segera hadir</h1>
-      <p class="domain" id="domain" hidden></p>
-    </div>
   </div>
   <footer>
     <p><span>Dihosting pada <strong>Lab EGOV</strong></span></p>
@@ -536,19 +523,15 @@ body.is-transitioning main::after{transform:scaleX(1)}
     let tgCache = null, tgKey = '';
     const textGlow = () => {
       const key = W + 'x' + H; if (tgCache && tgKey === key) return tgCache;
-      const mr = mc2.getBoundingClientRect(), a1 = document.getElementById('status').getBoundingClientRect();
-      const d1 = document.getElementById('domain'), b1 = d1 && !d1.hidden ? d1.getBoundingClientRect() : a1;
-      const l = Math.min(a1.left, b1.left) - mr.left, r = Math.max(a1.right, b1.right) - mr.left, t = a1.top - mr.top, b = b1.bottom - mr.top;
-      const lg = logoEl.getBoundingClientRect();
-      tgCache = { cx: (l + r) / 2, cy: (t + b) / 2, rx: (r - l) / 2 + 160, ry: (b - t) / 2 + 110,
-                  hx: (lg.left + lg.right) / 2 - mr.left, hy: (lg.top + lg.bottom) / 2 - mr.top, hrx: lg.width / 2 + 130, hry: lg.height / 2 + 90 };
+      const mr = mc2.getBoundingClientRect(), lg = logoEl.getBoundingClientRect();
+      tgCache = { hx: (lg.left + lg.right) / 2 - mr.left, hy: (lg.top + lg.bottom) / 2 - mr.top, hrx: lg.width / 2 + 130, hry: lg.height / 2 + 90 };
       tgKey = key; return tgCache;
     };
     const glowPaths = () => Array.from({ length: TXT_FADE.length }, () => new Path2D());
     const glowAdd = (paths, x, y) => {
       const g = textGlow(), L = TXT_FADE.length;
-      const ex = (x - g.cx) / g.rx, ey = (y - g.cy) / g.ry, hx = (x - g.hx) / g.hrx, hy = (y - g.hy) / g.hry;
-      const t = Math.max(0, 1 - Math.sqrt(ex * ex + ey * ey), 1 - Math.sqrt(hx * hx + hy * hy)), sm = t * t * (3 - 2 * t);
+      const hx = (x - g.hx) / g.hrx, hy = (y - g.hy) / g.hry;
+      const t = Math.max(0, 1 - Math.sqrt(hx * hx + hy * hy)), sm = t * t * (3 - 2 * t);
       const b = Math.min(L - 1, Math.round(sm * (L - 1)));
       paths[b].moveTo(x + R, y); paths[b].arc(x, y, R, 0, Math.PI * 2);
     };
@@ -670,8 +653,6 @@ body.is-transitioning main::after{transform:scaleX(1)}
   startWorldMap();
 
   const cv = document.getElementById('logo');
-  const head = document.getElementById('status');
-  const main = document.querySelector('main');
   const S = 320, dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = S * dpr; cv.height = S * dpr;
   const ctx = cv.getContext('2d');
@@ -744,19 +725,15 @@ body.is-transitioning main::after{transform:scaleX(1)}
   }
 
   /* Layout is measured once and on resize/scroll, never per frame. */
-  let cRect, mRect, hW = 0, hH = 0;
-  const measure = () => { cRect = cv.getBoundingClientRect(); mRect = main.getBoundingClientRect(); hW = head.offsetWidth; hH = head.offsetHeight; };
+  let cRect;
+  const measure = () => { cRect = cv.getBoundingClientRect(); };
   measure();
   window.addEventListener('resize', measure, { passive: true });
   window.addEventListener('scroll', measure, { passive: true });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
     renderBase(); draw();
-    measure(); hx = tx = hW * 0.85; hy = hH / 2; setHead();
+    measure();
   });
-
-  let hx = hW * 0.85, hy = hH / 2, tx = hx;
-  const setHead = () => { head.style.setProperty('--mx', hx.toFixed(1) + 'px'); head.style.setProperty('--my', hy.toFixed(1) + 'px'); };
-  setHead();
 
   let running = false, raf = 0, last = 0;
   const step = (now) => {
@@ -806,7 +783,6 @@ body.is-transitioning main::after{transform:scaleX(1)}
       Math.abs(vSc) + Math.abs(tSc - sc) > 0.0005 ||
       Math.abs(tGlow - glow) > 0.005;
 
-    if (Math.abs(tx - hx) > 0.3) { hx += (tx - hx) * Math.min(1, 0.12 * f); setHead(); moving = true; }
     if (moving && !document.hidden) raf = requestAnimationFrame(step);
     else { running = false; last = 0; }
   };
@@ -816,8 +792,6 @@ body.is-transitioning main::after{transform:scaleX(1)}
     measure();
     mouse.x = (e.clientX - cRect.left) * S / cRect.width;
     mouse.y = (e.clientY - cRect.top) * S / cRect.height;
-    const frac = Math.min(1, Math.max(0, (e.clientX - mRect.left) / mRect.width));
-    tx = frac * hW;
     wake();
   }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; wake(); });
