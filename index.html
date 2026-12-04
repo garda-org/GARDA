@@ -20,12 +20,13 @@
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
 *,*::before,*::after{box-sizing:inherit}
-html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
-body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);background:#0B0C10}
+body{margin:0;min-height:100%;background:#0B0C10;perspective:1800px;overflow-x:hidden;color:var(--ink);font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
 main{
   position:relative;min-height:100vh;min-height:100dvh;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:32px 24px;overflow:hidden;
+  transform-origin:left center;will-change:transform,opacity;
   background:
     radial-gradient(ellipse 50% 55% at 50% 50%, rgba(var(--center),.35) 0%, rgba(var(--center),.15) 50%, rgba(var(--center),0) 100%),
     radial-gradient(ellipse farthest-corner at 50% 50%, rgba(var(--edge),0) 0%, rgba(var(--edge),0) 30%, rgba(var(--edge),.07) 55%, rgba(var(--edge),.15) 80%, rgba(var(--edge),.22) 100%),
@@ -56,17 +57,22 @@ footer a:focus-visible,#logo:focus-visible{outline:2px solid var(--g2);outline-o
 #map{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .stack,footer{z-index:1}
 .stack{position:relative}
-main::after{content:"";position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2;transition:opacity .6s cubic-bezier(.22,1,.36,1)}
-#map,.titles,footer{transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1)}
+main::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.06) 65%, rgba(0,0,0,.28) 100%);
+  opacity:0;transition:opacity .7s ease;
+}
+@keyframes pageFlip{
+  0%{transform:rotateY(0deg);opacity:1;box-shadow:0 0 0 rgba(0,0,0,0)}
+  65%{transform:rotateY(-78deg);opacity:1;box-shadow:24px 0 48px rgba(0,0,0,.35)}
+  100%{transform:rotateY(-102deg);opacity:0;box-shadow:36px 0 64px rgba(0,0,0,.45)}
+}
 body.is-transitioning{pointer-events:none}
+body.is-transitioning main{animation:pageFlip .85s cubic-bezier(.64,0,.35,1) forwards}
 body.is-transitioning main::after{opacity:1}
-body.is-transitioning #map,
-body.is-transitioning .titles,
-body.is-transitioning footer{opacity:0;transform:translateY(8px)}
-body.is-transitioning .stack{z-index:3}
-body.is-transitioning #logo{position:relative;z-index:3}
 @media (prefers-reduced-motion:reduce){
-  main::after,#map,.titles,footer{transition-duration:.01ms !important}
+  main::after{transition-duration:.01ms !important}
+  body.is-transitioning main{animation-duration:.01ms !important}
 }
 
 </style>
@@ -776,25 +782,12 @@ body.is-transitioning #logo{position:relative;z-index:3}
     const nx = active ? Math.max(-1, Math.min(1, (mouse.x - cx) / (S * 0.5))) : 0;
     const ny = active ? Math.max(-1, Math.min(1, (mouse.y - cy) / (S * 0.5))) : 0;
 
-    let tRx, tRy, tDx, tDy, tSc, tGlow;
-    if (navigating) {
-      const nt = Math.max(0, (now - navStart) / 1000);
-      const ease = Math.min(1, nt / 0.7);
-      const maxSc = window.innerWidth <= 480 ? 1.32 : 1.48;
-      tRx = Math.sin(nt * 2.2) * 14;
-      tRy = nt * 140 + Math.sin(nt * 1.6) * 12;
-      tDx = 0;
-      tDy = 0;
-      tSc = 1 + (maxSc - 1) * (1 - Math.pow(1 - ease, 3)) + Math.sin(nt * 3.0) * 0.03 * ease;
-      tGlow = 0.85 + Math.sin(nt * 3.0) * 0.15;
-    } else {
-      tRx = active ? -ny * 14 : 0;
-      tRy = active ? nx * 14 : 0;
-      tDx = active ? nx * 5 : 0;
-      tDy = active ? ny * 5 : 0;
-      tSc = active ? 1.055 : 1;
-      tGlow = active ? Math.max(0, 1 - dist / (S * 0.85)) : 0;
-    }
+    const tRx = active ? -ny * 14 : 0;
+    const tRy = active ? nx * 14 : 0;
+    const tDx = active ? nx * 5 : 0;
+    const tDy = active ? ny * 5 : 0;
+    const tSc = active ? 1.055 : 1;
+    const tGlow = active ? Math.max(0, 1 - dist / (S * 0.85)) : 0;
 
     vRx = (vRx + (tRx - rx) * 0.11 * f) * Math.pow(0.80, f); rx += vRx * f;
     vRy = (vRy + (tRy - ry) * 0.11 * f) * Math.pow(0.80, f); ry += vRy * f;
@@ -820,7 +813,7 @@ body.is-transitioning #logo{position:relative;z-index:3}
 
     draw();
 
-    let moving = navigating || sparks.length > 0 ||
+    let moving = sparks.length > 0 ||
       Math.abs(vRx) + Math.abs(vRy) + Math.abs(tRx - rx) + Math.abs(tRy - ry) > 0.03 ||
       Math.abs(vSc) + Math.abs(tSc - sc) > 0.0005 ||
       Math.abs(tGlow - glow) > 0.005;
@@ -840,15 +833,11 @@ body.is-transitioning #logo{position:relative;z-index:3}
     wake();
   }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; wake(); });
-  let logoClicks = 0, lastLogoClick = 0, navigating = false, navStart = 0;
+  let logoClicks = 0, lastLogoClick = 0, navigating = false;
   window.addEventListener('pageshow', () => {
     navigating = false;
-    navStart = 0;
     logoClicks = 0;
-    rx = ry = vRx = vRy = dx = dy = vDx = vDy = vSc = 0;
-    sc = 1;
     document.body.classList.remove('is-transitioning');
-    wake();
   });
   window.addEventListener('pointerdown', (e) => {
     measure();
@@ -860,10 +849,9 @@ body.is-transitioning #logo{position:relative;z-index:3}
     lastLogoClick = now;
     if (logoClicks >= 10) {
       navigating = true;
-      navStart = now;
       logoClicks = 0;
       document.body.classList.add('is-transitioning');
-      setTimeout(() => { window.location.assign('https://garda.zetware.id'); }, 750);
+      setTimeout(() => { window.location.assign('https://garda.zetware.id'); }, 800);
     }
     vSc -= 0.045;
     vRx += ((qy - S / 2) / (S / 2)) * 5;
