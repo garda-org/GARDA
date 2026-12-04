@@ -56,14 +56,17 @@ footer a:focus-visible,#logo:focus-visible{outline:2px solid var(--g2);outline-o
 #map{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .stack,footer{z-index:1}
 .stack{position:relative}
-main,#map,.titles,footer,#logo{transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .48s cubic-bezier(.22,1,.36,1)}
+main::after{content:"";position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2;transition:opacity .6s cubic-bezier(.22,1,.36,1)}
+#map,.titles,footer{transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1)}
 body.is-transitioning{pointer-events:none}
+body.is-transitioning main::after{opacity:1}
 body.is-transitioning #map,
 body.is-transitioning .titles,
 body.is-transitioning footer{opacity:0;transform:translateY(8px)}
-body.is-transitioning #logo{opacity:0;transform:scale(1.12) !important}
+body.is-transitioning .stack{z-index:3}
+body.is-transitioning #logo{position:relative;z-index:3}
 @media (prefers-reduced-motion:reduce){
-  main,#map,.titles,footer,#logo{transition-duration:.01ms !important}
+  main::after,#map,.titles,footer{transition-duration:.01ms !important}
 }
 
 </style>
@@ -769,16 +772,29 @@ body.is-transitioning #logo{opacity:0;transform:scale(1.12) !important}
 
     const cx = S / 2, cy = S / 2;
     const dist = Math.hypot(mouse.x - cx, mouse.y - cy);
-    const active = mouse.x > -9000 && dist < S * 0.85;
+    const active = !navigating && mouse.x > -9000 && dist < S * 0.85;
     const nx = active ? Math.max(-1, Math.min(1, (mouse.x - cx) / (S * 0.5))) : 0;
     const ny = active ? Math.max(-1, Math.min(1, (mouse.y - cy) / (S * 0.5))) : 0;
 
-    const tRx = active ? -ny * 14 : 0;
-    const tRy = active ? nx * 14 : 0;
-    const tDx = active ? nx * 5 : 0;
-    const tDy = active ? ny * 5 : 0;
-    const tSc = active ? 1.055 : 1;
-    const tGlow = active ? Math.max(0, 1 - dist / (S * 0.85)) : 0;
+    let tRx, tRy, tDx, tDy, tSc, tGlow;
+    if (navigating) {
+      const nt = Math.max(0, (now - navStart) / 1000);
+      const ease = Math.min(1, nt / 0.7);
+      const maxSc = window.innerWidth <= 480 ? 1.32 : 1.48;
+      tRx = Math.sin(nt * 2.2) * 14;
+      tRy = nt * 140 + Math.sin(nt * 1.6) * 12;
+      tDx = 0;
+      tDy = 0;
+      tSc = 1 + (maxSc - 1) * (1 - Math.pow(1 - ease, 3)) + Math.sin(nt * 3.0) * 0.03 * ease;
+      tGlow = 0.85 + Math.sin(nt * 3.0) * 0.15;
+    } else {
+      tRx = active ? -ny * 14 : 0;
+      tRy = active ? nx * 14 : 0;
+      tDx = active ? nx * 5 : 0;
+      tDy = active ? ny * 5 : 0;
+      tSc = active ? 1.055 : 1;
+      tGlow = active ? Math.max(0, 1 - dist / (S * 0.85)) : 0;
+    }
 
     vRx = (vRx + (tRx - rx) * 0.11 * f) * Math.pow(0.80, f); rx += vRx * f;
     vRy = (vRy + (tRy - ry) * 0.11 * f) * Math.pow(0.80, f); ry += vRy * f;
@@ -804,7 +820,7 @@ body.is-transitioning #logo{opacity:0;transform:scale(1.12) !important}
 
     draw();
 
-    let moving = sparks.length > 0 ||
+    let moving = navigating || sparks.length > 0 ||
       Math.abs(vRx) + Math.abs(vRy) + Math.abs(tRx - rx) + Math.abs(tRy - ry) > 0.03 ||
       Math.abs(vSc) + Math.abs(tSc - sc) > 0.0005 ||
       Math.abs(tGlow - glow) > 0.005;
@@ -824,11 +840,15 @@ body.is-transitioning #logo{opacity:0;transform:scale(1.12) !important}
     wake();
   }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; wake(); });
-  let logoClicks = 0, lastLogoClick = 0, navigating = false;
+  let logoClicks = 0, lastLogoClick = 0, navigating = false, navStart = 0;
   window.addEventListener('pageshow', () => {
     navigating = false;
+    navStart = 0;
     logoClicks = 0;
+    rx = ry = vRx = vRy = dx = dy = vDx = vDy = vSc = 0;
+    sc = 1;
     document.body.classList.remove('is-transitioning');
+    wake();
   });
   window.addEventListener('pointerdown', (e) => {
     measure();
@@ -840,9 +860,10 @@ body.is-transitioning #logo{opacity:0;transform:scale(1.12) !important}
     lastLogoClick = now;
     if (logoClicks >= 10) {
       navigating = true;
+      navStart = now;
       logoClicks = 0;
       document.body.classList.add('is-transitioning');
-      setTimeout(() => { window.location.assign('https://garda.zetware.id'); }, 480);
+      setTimeout(() => { window.location.assign('https://garda.zetware.id'); }, 750);
     }
     vSc -= 0.045;
     vRx += ((qy - S / 2) / (S / 2)) * 5;
